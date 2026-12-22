@@ -14,7 +14,6 @@ import (
 
 func TestTrace(*testing.T) {
 	conf := logx.Config{
-		Debug:               true,
 		Output:              "console",
 		LokiServer:          "",
 		LokiUsername:        "",
@@ -45,7 +44,6 @@ func TestTrace(*testing.T) {
 
 func TestCustomizeTraceID(*testing.T) {
 	conf := logx.Config{
-		Debug:              true,
 		EnableTrace:        true,
 		Output:             "file",
 		File:               "./run.log",
@@ -70,7 +68,6 @@ func TestCustomizeTraceID(*testing.T) {
 
 func TestLog(*testing.T) {
 	conf := logx.Config{
-		Debug:  true,
 		Output: "file",
 		Rotate: "0 * * * * *",
 	}
@@ -88,7 +85,6 @@ func TestPropagationWithGlobalPropagators(t *testing.T) {
 	// logx init
 	{
 		conf := logx.Config{
-			Debug:              true,
 			EnableTrace:        true,
 			TracerProviderType: "file",
 			TraceSampleRatio:   1,
@@ -139,7 +135,6 @@ func TestPropagationWithGlobalPropagators(t *testing.T) {
 
 func TestMaxspan(*testing.T) {
 	conf := logx.Config{
-		Debug:              true,
 		EnableTrace:        true,
 		TracerProviderType: "file",
 	}

@@ -110,9 +110,8 @@ func foo(ctx context.Context) {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `Level` | `string` | 由 `Debug` 推导 | 日志等级，`debug` / `info` / `warn` / `error` / `fatal` |
+| `Level` | `string` | `error` | 日志等级，`debug` / `info` / `warn` / `error` / `fatal` |
 | `Output` | `string` | `none` | 输出方式，`none` 不输出、`console` 输出到控制台、`file` 输出到文件 |
-| `Debug` | `bool` | `false` | **已废弃**，请使用 `Level`。仅在 `Level` 为空时生效 |
 
 > `Output` 默认为 `none`，即**不输出任何本地日志**。需要本地日志时必须显式设置。
 
@@ -166,7 +165,7 @@ logx.GetLevel() // "debug"
 - `fatal` 为最高等级，不受过滤，任何配置下都会被记录
 - 等级值大小写不敏感，`warning` 为 `warn` 的别名
 - 无法识别的等级会打印一条告警并回退为 `info`
-- `Level` 为空时由已废弃的 `Debug` 字段推导：`true` 等价于 `debug`，`false` 等价于 `error`
+- `Level` 为空时默认为 `error`，即仅记录错误及以上等级的日志
 
 ## 核心用法
 

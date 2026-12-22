@@ -27,14 +27,10 @@ import (
 
 // Config 配置项
 type Config struct {
-	// 是否开启debug模式，未开启debug模式，仅记录错误
-	//
-	// Deprecated: 使用Level替代，仅在Level为空时生效
-	Debug bool `yaml:"debug" mapstructure:"debug"`
 	// 日志等级，可选debug/info/warn/error/fatal，低于该等级的日志不会被记录
 	// 同时作用于本地日志、loki推送和span event
 	//
-	// 为空时由Debug推导，Debug为true等价于debug，为false等价于error
+	// 默认为error
 	Level string `yaml:"level" mapstructure:"level"`
 	// 日志输出的方式
 	// none为不输出日志，file 为文件方式输出，console为控制台。默认为none
@@ -112,7 +108,7 @@ func Init(conf Config, serviceName string, applicationAttributes ...Field) {
 	otel.SetTextMapPropagator(tracePropagator)
 	config = conf
 	// 解析日志等级，必须在newZapLogger之前完成
-	atomicLevel.SetLevel(parseLevel(conf.Level, conf.Debug))
+	atomicLevel.SetLevel(parseLevel(conf.Level))
 	// 设置loki的label
 	var reg = regexp.MustCompile(`^[0-9A-Za-z_]+$`)
 	LokiLabel["service_name"] = serviceName
@@ -169,8 +165,8 @@ func Init(conf Config, serviceName string, applicationAttributes ...Field) {
 
 // parseLevel 解析日志等级
 //
-// level为空时由debug推导，用于兼容旧配置
-func parseLevel(level string, debug bool) zapcore.Level {
+// level为空时默认为error
+func parseLevel(level string) zapcore.Level {
 	switch strings.ToLower(strings.TrimSpace(level)) {
 	case "debug":
 		return zapcore.DebugLevel
@@ -183,13 +179,9 @@ func parseLevel(level string, debug bool) zapcore.Level {
 	case "fatal":
 		return zapcore.FatalLevel
 	case "":
-		if debug {
-			return zapcore.DebugLevel
-		}
 		return zapcore.ErrorLevel
 	default:
-		log.Printf("logx: unsupported log level %q, use info instead", level)
-		return zapcore.InfoLevel
+		return zapcore.ErrorLevel
 	}
 }
 
@@ -198,7 +190,7 @@ func parseLevel(level string, debug bool) zapcore.Level {
 // 同时作用于本地日志、loki推送和span event
 // 不支持的等级将回退为info
 func SetLevel(level string) {
-	atomicLevel.SetLevel(parseLevel(level, config.Debug))
+	atomicLevel.SetLevel(parseLevel(level))
 }
 
 // GetLevel 返回当前的日志等级

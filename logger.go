@@ -55,7 +55,9 @@ type Config struct {
 	LokiPassword string `yaml:"loki_password" mapstructure:"loki_password"`
 	// 追踪使能
 	EnableTrace bool `yaml:"enable_trace" mapstructure:"enable_trace"`
-	// 日志追踪的类型，file/oltp，默认oltp
+	// 日志追踪的类型，file/oltp
+	//
+	// 为空时按OTLPEndpoint推导：配置了地址取oltp，否则取file
 	TracerProviderType string `yaml:"tracer_provider_type" mapstructure:"tracer_provider_type"`
 	// 根span的采样率, 0.0-1
 	// 取值不在(0,1]范围内时（含未设置）按全量采样处理
@@ -127,18 +129,32 @@ func Init(conf Config, serviceName string, applicationAttributes ...Field) {
 		provider = nil
 	}
 	if config.EnableTrace {
-		var pd *trace.TracerProvider
-		var err error
+		// 未配置导出方式时按OTLPEndpoint推导：配了地址推OTLP，否则落本地文件
+		// 不能一律推OTLP：endpoint为空时会静默打到localhost:4318，
+		// 且otlptracehttp不预先建连、构造阶段不报错，span会无声地丢掉
 		if conf.TracerProviderType == "" {
+			if conf.OTLPEndpoint != "" {
+				conf.TracerProviderType = "oltp"
+			} else {
+				conf.TracerProviderType = "file"
+			}
+		}
+		// otlp为OpenTelemetry的正确拼写，作为oltp的别名兼容
+		if conf.TracerProviderType == "otlp" {
 			conf.TracerProviderType = "oltp"
 		}
+		config.TracerProviderType = conf.TracerProviderType
+		var pd *trace.TracerProvider
+		var err error
 		switch conf.TracerProviderType {
 		case "oltp":
 			pd, err = Trace{}.NewOLTPProvider(context.Background(), conf, serviceName, applicationAttributes...)
 		case "file":
 			pd, err = Trace{}.NewFileProvider(conf, serviceName, applicationAttributes...)
 		default:
-			log.Fatal("Unsupported tracerProvider type")
+			// 配置写错时不猜provider：猜file会在工作目录莫名生成trace.txt，
+			// 猜OTLP会把span发到意料之外的地址。交给下面的统一降级路径告警
+			err = fmt.Errorf("unsupported tracerProvider type %q", conf.TracerProviderType)
 		}
 		// provider构造失败时关掉追踪，否则Start会空指针
 		if err != nil || pd == nil {

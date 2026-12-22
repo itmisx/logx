@@ -143,7 +143,7 @@ func foo(ctx context.Context) {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `EnableTrace` | `bool` | `false` | 追踪总开关。关闭时 `Start` 返回 noop span |
-| `TracerProviderType` | `string` | `oltp` | 导出方式，`oltp` 走 OTLP/HTTP、`file` 写入本地 `trace.txt` |
+| `TracerProviderType` | `string` | 由 `OTLPEndpoint` 推导 | 导出方式，`oltp` 走 OTLP/HTTP、`file` 写入本地 `trace.txt`。为空时配置了 `OTLPEndpoint` 取 `oltp`，否则取 `file`。`otlp` 为 `oltp` 的别名 |
 | `TraceSampleRatio` | `float64` | `1` | 根 span 的采样率，取值 `0.0`–`1.0`。**不在 `(0,1]` 范围内（含未设置）时按全量采样处理**，要关闭追踪请用 `EnableTrace` |
 | `OTLPEndpoint` | `string` | `localhost:4318` | OTLP 地址，格式为 `host:port`，**不含 scheme 和 path** |
 | `OTLPEndpointURLPath` | `string` | `/v1/traces` | OTLP 的 URL path |
@@ -511,7 +511,7 @@ logx.Err(err)                    // 固定使用 error 作为 key
 - **没有 span 的 ctx 不会产生 event**。未经 `Start` 的 context（如进程启动阶段、未传递 ctx 的定时任务）调用日志方法时，本地日志和 Loki 正常写入，但不会产生 span event。
 - **`Fatal` 会结束进程**。它会先记录 span、推送 Loki、强制导出追踪数据，然后以退出码 `1` 退出，其后的代码不会执行。
 - **传播格式同时支持 B3 与 W3C Trace Context**。注入时两种 header 都会写入（`b3` 与 `traceparent`），提取时两种格式都能识别，因此与只认其中一种格式的上下游均可对接。
-- **`TracerProviderType` 配置了不支持的值会导致进程退出**（`log.Fatal`），仅接受 `oltp` 与 `file`。
+- **`TracerProviderType` 配置了不支持的值会关闭追踪**，仅接受 `oltp`（别名 `otlp`）与 `file`。此时会打印一条告警并将 `EnableTrace` 置为 `false`，`Start` 返回 noop span，而不是猜测一个导出方式。
 
 ## 效果预览
 

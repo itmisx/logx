@@ -181,7 +181,7 @@ func Init(conf Config, serviceName string, applicationAttributes ...Field) {
 
 // parseLevel 解析日志等级
 //
-// level为空时默认为error
+// level为空时默认为error，无法识别时打印告警并回退为info
 func parseLevel(level string) zapcore.Level {
 	switch strings.ToLower(strings.TrimSpace(level)) {
 	case "debug":
@@ -197,7 +197,8 @@ func parseLevel(level string) zapcore.Level {
 	case "":
 		return zapcore.ErrorLevel
 	default:
-		return zapcore.ErrorLevel
+		log.Printf("logx: unsupported log level %q, use info instead", level)
+		return zapcore.InfoLevel
 	}
 }
 
@@ -547,13 +548,15 @@ func FieldsToZapFields(ctx context.Context, fields ...Field) []zapcore.Field {
 	return kvs
 }
 
-// RandString 生成随机字符串
-func randString(len int) string {
-	bytes := []byte{}
-	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-	seed := "0123456789abcdef"
-	for i := 0; i < len; i++ {
-		bytes = append(bytes, seed[r.Intn(15)])
+// randString 生成长度为n的随机十六进制字符串
+//
+// 使用全局随机源，它自动播种且并发安全
+// 不要每次调用都按时间播种：并发时种子相同会生成重复的ID
+func randString(n int) string {
+	const seed = "0123456789abcdef"
+	bytes := make([]byte, n)
+	for i := range bytes {
+		bytes[i] = seed[rand.Intn(len(seed))]
 	}
 	return string(bytes)
 }
